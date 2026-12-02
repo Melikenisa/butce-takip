@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bütçe Takip</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)) 16px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .month-picker {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .summary-box.full {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: #fff;
+      border: none;
+    }
+
+    .summary-label {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+
+    .summary-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .summary-box.full .summary-value {
+      font-size: 1.6rem;
+    }
+
+    .budget-limit-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input, select, button {
+      font-size: 0.95rem;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    button {
+      border: none;
+      padding: 11px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:active {
+      opacity: 0.8;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cat-item {
+      margin-bottom: 10px;
+    }
+
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .progress-bg {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .tx-list {
+      list-style: none;
+    }
+
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tx-item:last-child {
+      border-bottom: none;
+    }
+
+    .tx-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tx-cat {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .tx-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tx-amount {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--danger);
+    }
+
+    .btn-del {
+      background: #fee2e2;
+      color: var(--danger);
+      padding: 5px 9px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 16px 0;
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Bütçe Takip</h1>
+    <input type="month" id="monthPicker" class="month-picker" />
+  </header>
+
+  <!-- Özet Kartı -->
+  <div class="card">
+    <div class="summary-grid">
+      <div class="summary-box full">
+        <div class="summary-label">Kalan Bütçe</div>
+        <div class="summary-value" id="remainingAmount">0 ₺</div>
+      </div>
+      <div class="summary-box">
+        <div class="summary-label">Aylık Limit</div>
+        <div class="summary-value" id="budgetDisplay">0 ₺</div>
+      </div>
+      <div class="summary-box">
+        <div class="summary-label">Toplam Harcama</div>
+        <div class="summary-value" id="spentDisplay" style="color: var(--danger);">0 ₺</div>
+      </div>
+    </div>
+
+    <div class="budget-limit-row">
+      <input type="number" id="budgetInput" placeholder="Aylık bütçe limiti (₺)" inputmode="decimal" />
+      <button class="btn-secondary" onclick="saveBudget()">Limiti Kaydet</button>
+    </div>
+  </div>
+
+  <!-- Hızlı Harcama Ekle -->
+  <div class="card">
+    <div class="section-title">Hızlı Harcama Ekle</div>
+    <div class="form-row">
+      <input type="number" id="amountInput" placeholder="Tutar (₺)" inputmode="decimal" />
+      <select id="categorySelect">
+        <option value="Yeme-İçme & Kahve">Yeme-İçme & Kahve</option>
+        <option value="Market & Temel İhtiyaç">Market & Temel İhtiyaç</option>
+        <option value="Barınma & Faturalar">Barınma & Faturalar</option>
+        <option value="Ulaşım">Ulaşım</option>
+        <option value="Giyim & Sosyal Yaşam">Giyim & Sosyal Yaşam</option>
+        <option value="Birikim & Diğer">Birikim & Diğer</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <input type="text" id="noteInput" placeholder="Kısa not (örn. Kahve, Akşam yemeği...)" />
+    </div>
+    <button class="btn-primary" onclick="addExpense()">+ Harcama Ekle</button>
+  </div>
+
+  <!-- Kategori Dağılımı -->
+  <div class="card">
+    <div class="section-title">Kategori Dağılımı</div>
+    <div id="categoryBars"></div>
+  </div>
+
+  <!-- Son Harcamalar -->
+  <div class="card">
+    <div class="section-title">
+      <span>Harcama Geçmişi</span>
+      <button class="btn-secondary" style="padding: 6px 10px; font-size: 0.78rem;" onclick="exportCSV()">CSV İndir</button>
+    </div>
+    <ul class="tx-list" id="txList"></ul>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { name: "Yeme-İçme & Kahve", color: "#2563eb" },
+      { name: "Market & Temel İhtiyaç", color: "#0d9488" },
+      { name: "Barınma & Faturalar", color: "#7c3aed" },
+      { name: "Ulaşım", color: "#f59e0b" },
+      { name: "Giyim & Sosyal Yaşam", color: "#ec4899" },
+      { name: "Birikim & Diğer", color: "#10b981" }
+    ];
+
+    const STORAGE_KEY_TX = "melike_butce_tx_v1";
+    const STORAGE_KEY_LIMITS = "melike_butce_limits_v1";
+
+    const monthPicker = document.getElementById("monthPicker");
+    const today = new Date();
+    const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    monthPicker.value = currentMonthStr;
+
+    monthPicker.addEventListener("change", render);
+
+    function getTransactions() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY_TX) || "[]");
+    }
+
+    function saveTransactions(list) {
+      localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(list));
+    }
+
+    function getLimits() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY_LIMITS) || "{}");
+    }
+
+    function saveBudget() {
+      const val = parseFloat(document.getElementById("budgetInput").value);
+      if (isNaN(val) || val < 0) return;
+      const limits = getLimits();
+      limits[monthPicker.value] = val;
+      localStorage.setItem(STORAGE_KEY_LIMITS, JSON.stringify(limits));
+      document.getElementById("budgetInput").value = "";
+      render();
+    }
+
+    function addExpense() {
+      const amountEl = document.getElementById("amountInput");
+      const categoryEl = document.getElementById("categorySelect");
+      const noteEl = document.getElementById("noteInput");
+
+      const amount = parseFloat(amountEl.value);
+      if (isNaN(amount) || amount <= 0) {
+        amountEl.focus();
+        return;
+      }
+
+      const now = new Date();
+      const selectedMonth = monthPicker.value;
+      const dateStr = selectedMonth === currentMonthStr
+        ? now.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+        : `${selectedMonth}-01`;
+
+      const tx = {
+        id: Date.now(),
+        month: selectedMonth,
+        amount: amount,
+        category: categoryEl.value,
+        note: noteEl.value.trim(),
+        date: dateStr
+      };
+
+      const list = getTransactions();
+      list.unshift(tx);
+      saveTransactions(list);
+
+      amountEl.value = "";
+      noteEl.value = "";
+      render();
+    }
+
+    function deleteExpense(id) {
+      const list = getTransactions().filter(item => item.id !== id);
+      saveTransactions(list);
+      render();
+    }
+
+    function formatMoney(num) {
+      return num.toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " ₺";
+    }
+
+    function render() {
+      const selectedMonth = monthPicker.value;
+      const limits = getLimits();
+      const budgetLimit = limits[selectedMonth] || 0;
+
+      const allTx = getTransactions();
+      const monthTx = allTx.filter(t => t.month === selectedMonth);
+
+      const totalSpent = monthTx.reduce((sum, t) => sum + t.amount, 0);
+      const remaining = budgetLimit - totalSpent;
+
+      document.getElementById("budgetDisplay").textContent = formatMoney(budgetLimit);
+      document.getElementById("spentDisplay").textContent = formatMoney(totalSpent);
+
+      const remEl = document.getElementById("remainingAmount");
+      remEl.textContent = formatMoney(remaining);
+      remEl.style.color = remaining < 0 ? "#fecaca" : "#ffffff";
+
+      // Kategori çubukları
+      const catContainer = document.getElementById("categoryBars");
+      catContainer.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const catTotal = monthTx
+          .filter(t => t.category === cat.name)
+          .reduce((sum, t) => sum + t.amount, 0);
+        const pct = totalSpent > 0 ? Math.round((catTotal / totalSpent) * 100) : 0;
+
+        catContainer.innerHTML += `
+          <div class="cat-item">
+            <div class="cat-header">
+              <span>${cat.name}</span>
+              <span>${formatMoney(catTotal)} (%${pct})</span>
+            </div>
+            <div class="progress-bg">
+              <div class="progress-fill" style="width: ${pct}%; background: ${cat.color};"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      // Harcama listesi
+      const txListEl = document.getElementById("txList");
+      if (monthTx.length === 0) {
+        txListEl.innerHTML = '<li class="empty-state">Bu ay için henüz harcama kaydı yok.</li>';
+        return;
+      }
+
+      txListEl.innerHTML = monthTx.map(t => `
+        <li class="tx-item">
+          <div class="tx-info">
+            <span class="tx-cat">${t.category}</span>
+            <span class="tx-meta">${t.note ? t.note + " • " : ""}${t.date}</span>
+          </div>
+          <div class="tx-right">
+            <span class="tx-amount">-${formatMoney(t.amount)}</span>
+            <button class="btn-del" onclick="deleteExpense(${t.id})">Sil</button>
+          </div>
+        </li>
+      `).join("");
+    }
+
+    function exportCSV() {
+      const selectedMonth = monthPicker.value;
+      const monthTx = getTransactions().filter(t => t.month === selectedMonth);
+      if (monthTx.length === 0) {
+        alert("Dışa aktarılacak harcama bulunamadı.");
+        return;
+      }
+
+      const rows = [["Tarih", "Kategori", "Not", "Tutar (TL)"]];
+      monthTx.forEach(t => {
+        rows.push([t.date, t.category, (t.note || "").replace(/,/g, " "), t.amount]);
+      });
+
+      const csvContent = "﻿" + rows.map(e => e.join(",")).join("
+");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `butce_${selectedMonth}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    render();
+  </script>
+</body>
+</html>

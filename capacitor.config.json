@@ -1,0 +1,6 @@
+{
+  "appId": "com.melike.butcetakip",
+  "appName": "Bütçe Takip",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
