@@ -253,12 +253,6 @@
       font-size: 0.88rem;
       padding: 16px 0;
     }
-
-    .footer-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
   </style>
 </head>
 <body>
@@ -268,7 +262,6 @@
     <input type="month" id="monthPicker" class="month-picker" />
   </header>
 
-  <!-- Özet Kartı -->
   <div class="card">
     <div class="summary-grid">
       <div class="summary-box full">
@@ -287,11 +280,10 @@
 
     <div class="budget-limit-row">
       <input type="number" id="budgetInput" placeholder="Aylık bütçe limiti (₺)" inputmode="decimal" />
-      <button class="btn-secondary" onclick="saveBudget()">Limiti Kaydet</button>
+      <button type="button" class="btn-secondary" onclick="saveBudget()">Limiti Kaydet</button>
     </div>
   </div>
 
-  <!-- Hızlı Harcama Ekle -->
   <div class="card">
     <div class="section-title">Hızlı Harcama Ekle</div>
     <div class="form-row">
@@ -308,20 +300,18 @@
     <div class="form-group">
       <input type="text" id="noteInput" placeholder="Kısa not (örn. Kahve, Akşam yemeği...)" />
     </div>
-    <button class="btn-primary" onclick="addExpense()">+ Harcama Ekle</button>
+    <button type="button" class="btn-primary" onclick="addExpense()">+ Harcama Ekle</button>
   </div>
 
-  <!-- Kategori Dağılımı -->
   <div class="card">
     <div class="section-title">Kategori Dağılımı</div>
     <div id="categoryBars"></div>
   </div>
 
-  <!-- Son Harcamalar -->
   <div class="card">
     <div class="section-title">
       <span>Harcama Geçmişi</span>
-      <button class="btn-secondary" style="padding: 6px 10px; font-size: 0.78rem;" onclick="exportCSV()">CSV İndir</button>
+      <button type="button" class="btn-secondary" style="padding: 6px 10px; font-size: 0.78rem;" onclick="exportCSV()">CSV İndir</button>
     </div>
     <ul class="tx-list" id="txList"></ul>
   </div>
@@ -341,10 +331,15 @@
 
     const monthPicker = document.getElementById("monthPicker");
     const today = new Date();
-    const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    const currentMonthStr = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
     monthPicker.value = currentMonthStr;
 
     monthPicker.addEventListener("change", render);
+
+    function parseAmount(raw) {
+      if (!raw) return NaN;
+      return parseFloat(String(raw).replace(",", "."));
+    }
 
     function getTransactions() {
       return JSON.parse(localStorage.getItem(STORAGE_KEY_TX) || "[]");
@@ -359,12 +354,16 @@
     }
 
     function saveBudget() {
-      const val = parseFloat(document.getElementById("budgetInput").value);
-      if (isNaN(val) || val < 0) return;
+      const inputEl = document.getElementById("budgetInput");
+      const val = parseAmount(inputEl.value);
+      if (isNaN(val) || val < 0) {
+        inputEl.focus();
+        return;
+      }
       const limits = getLimits();
       limits[monthPicker.value] = val;
       localStorage.setItem(STORAGE_KEY_LIMITS, JSON.stringify(limits));
-      document.getElementById("budgetInput").value = "";
+      inputEl.value = "";
       render();
     }
 
@@ -373,7 +372,7 @@
       const categoryEl = document.getElementById("categorySelect");
       const noteEl = document.getElementById("noteInput");
 
-      const amount = parseFloat(amountEl.value);
+      const amount = parseAmount(amountEl.value);
       if (isNaN(amount) || amount <= 0) {
         amountEl.focus();
         return;
@@ -383,7 +382,7 @@
       const selectedMonth = monthPicker.value;
       const dateStr = selectedMonth === currentMonthStr
         ? now.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
-        : `${selectedMonth}-01`;
+        : selectedMonth + "-01";
 
       const tx = {
         id: Date.now(),
@@ -404,7 +403,7 @@
     }
 
     function deleteExpense(id) {
-      const list = getTransactions().filter(item => item.id !== id);
+      const list = getTransactions().filter(function(item) { return item.id !== id; });
       saveTransactions(list);
       render();
     }
@@ -419,9 +418,9 @@
       const budgetLimit = limits[selectedMonth] || 0;
 
       const allTx = getTransactions();
-      const monthTx = allTx.filter(t => t.month === selectedMonth);
+      const monthTx = allTx.filter(function(t) { return t.month === selectedMonth; });
 
-      const totalSpent = monthTx.reduce((sum, t) => sum + t.amount, 0);
+      const totalSpent = monthTx.reduce(function(sum, t) { return sum + t.amount; }, 0);
       const remaining = budgetLimit - totalSpent;
 
       document.getElementById("budgetDisplay").textContent = formatMoney(budgetLimit);
@@ -431,69 +430,65 @@
       remEl.textContent = formatMoney(remaining);
       remEl.style.color = remaining < 0 ? "#fecaca" : "#ffffff";
 
-      // Kategori çubukları
       const catContainer = document.getElementById("categoryBars");
       catContainer.innerHTML = "";
-      CATEGORIES.forEach(cat => {
+      CATEGORIES.forEach(function(cat) {
         const catTotal = monthTx
-          .filter(t => t.category === cat.name)
-          .reduce((sum, t) => sum + t.amount, 0);
+          .filter(function(t) { return t.category === cat.name; })
+          .reduce(function(sum, t) { return sum + t.amount; }, 0);
         const pct = totalSpent > 0 ? Math.round((catTotal / totalSpent) * 100) : 0;
 
-        catContainer.innerHTML += `
-          <div class="cat-item">
-            <div class="cat-header">
-              <span>${cat.name}</span>
-              <span>${formatMoney(catTotal)} (%${pct})</span>
-            </div>
-            <div class="progress-bg">
-              <div class="progress-fill" style="width: ${pct}%; background: ${cat.color};"></div>
-            </div>
-          </div>
-        `;
+        catContainer.innerHTML +=
+          '<div class="cat-item">' +
+            '<div class="cat-header">' +
+              '<span>' + cat.name + '</span>' +
+              '<span>' + formatMoney(catTotal) + ' (%' + pct + ')</span>' +
+            '</div>' +
+            '<div class="progress-bg">' +
+              '<div class="progress-fill" style="width: ' + pct + '%; background: ' + cat.color + ';"></div>' +
+            '</div>' +
+          '</div>';
       });
 
-      // Harcama listesi
       const txListEl = document.getElementById("txList");
       if (monthTx.length === 0) {
         txListEl.innerHTML = '<li class="empty-state">Bu ay için henüz harcama kaydı yok.</li>';
         return;
       }
 
-      txListEl.innerHTML = monthTx.map(t => `
-        <li class="tx-item">
-          <div class="tx-info">
-            <span class="tx-cat">${t.category}</span>
-            <span class="tx-meta">${t.note ? t.note + " • " : ""}${t.date}</span>
-          </div>
-          <div class="tx-right">
-            <span class="tx-amount">-${formatMoney(t.amount)}</span>
-            <button class="btn-del" onclick="deleteExpense(${t.id})">Sil</button>
-          </div>
-        </li>
-      `).join("");
+      txListEl.innerHTML = monthTx.map(function(t) {
+        return '<li class="tx-item">' +
+          '<div class="tx-info">' +
+            '<span class="tx-cat">' + t.category + '</span>' +
+            '<span class="tx-meta">' + (t.note ? t.note + " • " : "") + t.date + '</span>' +
+          '</div>' +
+          '<div class="tx-right">' +
+            '<span class="tx-amount">-' + formatMoney(t.amount) + '</span>' +
+            '<button type="button" class="btn-del" onclick="deleteExpense(' + t.id + ')">Sil</button>' +
+          '</div>' +
+        '</li>';
+      }).join("");
     }
 
     function exportCSV() {
       const selectedMonth = monthPicker.value;
-      const monthTx = getTransactions().filter(t => t.month === selectedMonth);
+      const monthTx = getTransactions().filter(function(t) { return t.month === selectedMonth; });
       if (monthTx.length === 0) {
         alert("Dışa aktarılacak harcama bulunamadı.");
         return;
       }
 
       const rows = [["Tarih", "Kategori", "Not", "Tutar (TL)"]];
-      monthTx.forEach(t => {
+      monthTx.forEach(function(t) {
         rows.push([t.date, t.category, (t.note || "").replace(/,/g, " "), t.amount]);
       });
 
-      const csvContent = "﻿" + rows.map(e => e.join(",")).join("
-");
+      const csvContent = "\uFEFF" + rows.map(function(e) { return e.join(","); }).join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `butce_${selectedMonth}.csv`;
+      a.download = "butce_" + selectedMonth + ".csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
